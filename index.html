@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cao Thắng - Ag</title>
+  <style>
+    :root{
+      --bg1: #050818; --bg2: #0a102a; --accent: #ffffff; --accent2: #d4e0ff;
+      --text: #f0f8ff; --muted: #c0d0f0; --card-bg: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      background:linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 60%);
+      color:var(--text); font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      line-height:1.5; overflow-y:scroll;
+    }
+    .stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+    canvas#stars{width:100%;height:100%;display:block}
+    header.nav{position:fixed;left:0;right:0;top:18px;z-index:60;display:flex;justify-content:center}
+    .nav-inner{
+      width:100%;max-width:1200px;padding:8px 14px;border-radius:999px; display:flex;gap:10px;align-items:center;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      backdrop-filter: blur(8px); border:1px solid rgba(255,255,255,0.05);
+      box-shadow:0 10px 30px rgba(2,6,23,0.7);
+    }
+    .nav-item{
+      padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer;font-weight:700;
+      transition: all .20s ease;
+    }
+    .nav-item:hover{transform:translateY(-3px);color:var(--text);text-shadow:0 8px 20px rgba(255, 255, 255, 0.1)}
+    .nav-item.active{background:linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(212, 224, 255, 0.05)); color:var(--text); box-shadow:0 10px 30px rgba(212, 224, 255, 0.08)}
+    .lang-switch{margin-left:auto;padding:6px 10px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text);font-weight:800;cursor:pointer}
+    main.container{max-width:1200px;margin:120px auto 96px;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:44px;position:relative;z-index:2}
+    .card{
+      background:linear-gradient(180deg,var(--card-bg), rgba(255,255,255,0.012));
+      border-radius:16px;padding:20px;border:1px solid rgba(255,255,255,0.05);
+      box-shadow:0 12px 40px rgba(2,6,23,0.7); position:sticky;top:96px;
+    }
+    .symbol{
+      height:160px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 20% 20%, rgba(212, 224, 255, 0.08), transparent 20%), linear-gradient(135deg,#1f2a40,#2a3a5a);
+      border:1px solid rgba(255,255,255,0.03); transition: transform .28s ease;
+    }
+    .symbol h1{font-size:84px;letter-spacing:2px;margin-bottom:6px}
+    .symbol p{font-size:14px;opacity:.95}
+    .meta{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
+    .badge{background:linear-gradient(90deg, rgba(100, 120, 160, 0.25), rgba(80, 100, 130, 0.08));padding:8px 10px;border-radius:10px;font-weight:700;color:var(--text)}
+    .lead{margin-top:14px;font-size:14px;line-height:1.45;color:var(--text)}
+    .actions{display:flex;gap:10px;margin-top:16px}
+    .linkbtn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b1120;text-decoration:none;font-weight:800;box-shadow:0 12px 30px rgba(212, 224, 255, 0.15)}
+    .content{padding:18px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.008));border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(3,9,30,0.6)}
+    .section{padding:26px;border-radius:12px;margin-bottom:64px;transition:box-shadow .25s ease, transform .25s ease}
+    .section:hover{box-shadow:0 20px 60px rgba(212, 224, 255, 0.08);transform:translateY(-6px)}
+    .section h2{font-size:22px;margin-bottom:12px;color:var(--text)}
+    .sub{margin-top:8px;color:var(--text);line-height:1.7}
+    .section.highlightable h2{transition:color .20s ease, text-shadow .20s ease}
+    .section.highlightable:hover h2{color:#f0f8ff;text-shadow:0 10px 30px rgba(255, 255, 255, 0.15)}
+    .facts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+    .fact{padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(212, 224, 255, 0.02), rgba(255, 255, 255, 0.01));border:1px solid rgba(255,255,255,0.02);color:var(--text)}
+    
+    @keyframes pulse-animation {
+      0% { transform: scale(1); box-shadow: 0 12px 30px rgba(212, 224, 255, 0.15); }
+      50% { transform: scale(1.05); box-shadow: 0 18px 40px rgba(212, 224, 255, 0.25); }
+      100% { transform: scale(1); box-shadow: 0 12px 30px rgba(212, 224, 255, 0.15); }
+    }
+    .linkbtn { animation: pulse-animation 2.5s infinite; }
+
+    @media (max-width:980px){
+      main.container{grid-template-columns:1fr;padding:20px}
+      .card{position:relative;top:0;margin-bottom:18px}
+      .facts-grid{grid-template-columns:1fr}
+      .symbol h1{font-size:64px}
+      .section{padding:18px;margin-bottom:36px}
+    }
+    @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="stars"><canvas id="stars"></canvas></div>
+
+  <header class="nav" role="banner">
+    <div class="nav-inner" role="navigation" aria-label="Main navigation">
+      <div class="nav-item" data-target="overview"></div>
+      <div class="nav-item" data-target="history"></div>
+      <div class="nav-item" data-target="applications"></div>
+      <div class="nav-item" data-target="biology"></div>
+      <div class="nav-item" data-target="fun"></div>
+      <button class="lang-switch" id="langBtn" aria-label="Chuyển ngôn ngữ"></button>
+    </div>
+  </header>
+
+  <main class="container" id="app" role="main">
+    <aside class="card" id="leftCard">
+      <div class="symbol" id="symbol" role="img" aria-label="Element symbol">
+        <h1>Ag</h1>
+        <p id="elName"></p>
+      </div>
+      <div class="meta">
+        <div class="badge">47 <span id="badgeZText"></span></div>
+        <div class="badge">107.868 <span id="badgeMassText"></span></div>
+      </div>
+      <p class="lead" id="introText"></p>
+      <div class="actions">
+        <a class="linkbtn" id="videoOpen" href="#" target="_blank" rel="noopener"></a>
+      </div>
+    </aside>
+
+    <section class="content" id="mainContent" aria-live="polite">
+      <div class="section highlightable" id="overview" tabindex="0"><h2></h2><div class="sub" id="overviewContent"></div></div>
+      <div class="section highlightable" id="history" tabindex="0"><h2></h2><div class="sub" id="historyContent"></div></div>
+      <div class="section highlightable" id="applications" tabindex="0"><h2></h2><div class="sub" id="applicationsContent"></div></div>
+      <div class="section highlightable" id="biology" tabindex="0"><h2></h2><div class="sub" id="biologyContent"></div></div>
+      <div class="section" id="fun"><h2></h2><div class="facts-grid" id="funContent"></div></div>
+    </section>
+  </main>
+
+  <footer style="text-align:center;color:#c0d0f0;opacity:.9;padding:16px 8px;" id="footerText"></footer>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', ()=>{
+
+    (function(){ /* Stars canvas */
+      const canvas = document.getElementById('stars'), ctx = canvas.getContext('2d');
+      function fit(){ canvas.width = innerWidth*devicePixelRatio; canvas.height = innerHeight*devicePixelRatio; canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+      fit(); window.addEventListener('resize', fit);
+      const stars=Array.from({length:200},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6,dx:(Math.random()-.5)*.06,alpha:.25+Math.random()*.7}));
+      function draw(){ ctx.clearRect(0,0,innerWidth,innerHeight); for(const s of stars){ ctx.beginPath(); ctx.globalAlpha=s.alpha; ctx.fillStyle='rgba(230,240,255,1)'; ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); s.x+=s.dx; if(s.x<0)s.x=innerWidth; if(s.x>innerWidth)s.x=0; } requestAnimationFrame(draw); }
+      draw();
+    })();
+
+    const data = {
+      vi: {
+        nav: ['Tổng quan', 'Lịch sử', 'Ứng dụng', 'Sinh học', 'Sự thật thú vị'],
+        headings: ['Đặc điểm chi tiết', 'Lịch sử & Tiền tệ', 'Ứng dụng Công nghiệp', 'Sinh học & Độc tính', 'Sự thật thú vị'],
+        elName: '<strong>Bạc (Silver)</strong> — Nguyên tố hoá học',
+        badges: ['• Z', '• u'],
+        intro: `Bạc (Ag), số hiệu 47, là kim loại chuyển tiếp quý, màu trắng bạc, sáng bóng. Nó giữ kỷ lục về độ dẫn điện và dẫn nhiệt cao nhất trong tất cả các kim loại, và có vai trò lịch sử quan trọng trong tiền tệ và nhiếp ảnh.`,
+        overview: `<h3>Tính chất Vật lý</h3>
+                   <p>Bạc là kim loại mềm (chỉ cứng hơn vàng), cực kỳ dẻo và dễ uốn (chỉ sau vàng). Cấu trúc tinh thể lập phương tâm diện (FCC) góp phần vào các tính chất này. Nó sở hữu màu trắng bạc sáng bóng đặc trưng.</p>
+                   <p><strong>Kỷ lục về Độ dẫn:</strong> Bạc có <strong>độ dẫn điện cao nhất</strong> trong tất cả các nguyên tố. Nó cũng có <strong>độ dẫn nhiệt cao nhất</strong> trong tất cả các kim loại. Các electron hóa trị của nó rất linh động, cho phép truyền năng lượng (điện và nhiệt) cực kỳ hiệu quả.</p>
+                   <p><strong>Tính chất Quang học:</strong> Bạc có <strong>độ phản xạ quang học cao nhất</strong> trong quang phổ khả kiến (trên 95%), khiến nó trở thành vật liệu lý tưởng cho gương. Tuy nhiên, nó phản xạ tia cực tím (UV) khá kém.</p>
+                   <h3>Tính chất Hóa học</h3>
+                   <p>Bạc là một kim loại quý, tương đối trơ. Nó không phản ứng với oxy hoặc nước trong điều kiện thường (không bị "gỉ sét" như Sắt). Tuy nhiên, nó lại phản ứng mạnh với các hợp chất lưu huỳnh. Vết xỉn màu đen thường thấy trên bạc cũ (<strong>tarnish</strong>) không phải là oxit, mà là <strong>Bạc Sulfide (Ag₂S)</strong>, hình thành khi Bạc tiếp xúc với Hydro Sulfide (H₂S), một loại khí có trong không khí (thường từ thực phẩm hoặc ô nhiễm).</p>
+                   <p>Trạng thái oxy hóa phổ biến nhất của nó là +1 (như trong Bạc Nitrat, AgNO₃).</p>`,
+        history: `<h3>Thời Cổ đại</h3>
+                  <p>Bạc là một trong 7 kim loại của thời cổ đại. Nó được biết đến và khai thác từ hơn 5000 năm trước. Do nó hiếm khi tồn tại ở dạng tự nhiên (native) nên con người đã phát triển các kỹ thuật luyện kim sớm, như <strong>thuật nung xốp (cupellation)</strong>, để tách bạc ra khỏi quặng chì.</p>
+                  <h3>Tiền tệ & Giả kim thuật</h3>
+                  <p>Do sự khan hiếm, vẻ đẹp và tính dễ chế tác, Bạc đã trở thành nền tảng của hệ thống tiền tệ ở nhiều nền văn hóa trong hàng ngàn năm. Tên gọi "pound sterling" (Bảng Anh) ban đầu có nghĩa là một pound bạc. Trong nhiều ngôn ngữ (như tiếng Pháp *argent*), từ "bạc" và "tiền" là một. Trong giả kim thuật, Bạc được liên kết với Mặt Trăng (Luna, ☾).</p>
+                  <h3>Tân Thế giới</h3>
+                  <p>Việc phát hiện ra các mỏ bạc khổng lồ ở châu Mỹ (đặc biệt là mỏ Potosí ở Bolivia) bởi người Tây Ban Nha vào thế kỷ 16 đã làm tràn ngập châu Âu bằng bạc, tài trợ cho Đế quốc Tây Ban Nha và gây ra một cuộc lạm phát toàn cầu được gọi là "Cách mạng giá cả".</p>`,
+        applications: `<h3>Điện tử & Dẫn điện (Ứng dụng lớn nhất)</h3>
+                       <p>Do độ dẫn điện vô song, bạc là vật liệu quan trọng trong điện tử. Nó được dùng làm các tiếp điểm điện, công tắc, rơ le, và trong các loại mực/keo dẫn điện để in các mạch (PCB) và chip RFID.</p>
+                       <h3>Năng lượng Mặt trời</h3>
+                       <p>Bạc là thành phần không thể thiếu trong các tấm pin quang điện (solar panel). Một lớp keo bạc (silver paste) được sử dụng để dẫn dòng điện do các tế bào silicon tạo ra.</p>
+                       <h3>Hợp kim & Trang sức</h3>
+                       <p>Bạc nguyên chất quá mềm để sử dụng. <strong>Bạc Sterling</strong> (Sterling Silver) là hợp kim tiêu chuẩn, chứa 92.5% Bạc và 7.5% Đồng (hoặc kim loại khác) để tăng độ cứng và độ bền.</p>
+                       <h3>Nhiếp ảnh (Ứng dụng lịch sử)</h3>
+                       <p>Trước thời đại kỹ thuật số, nhiếp ảnh hoàn toàn dựa vào các <strong>hợp chất halogen bạc</strong> (silver halides) như Bạc Bromide (AgBr). Các tinh thể này cực kỳ nhạy sáng; khi ánh sáng chiếu vào, chúng tạo ra một "ảnh ẩn" (vài nguyên tử bạc kim loại), sau đó được khuếch đại bằng hóa chất "tráng phim" để tạo ra hình ảnh.</p>
+                       <h3>Gương & Chất xúc tác</h3>
+                       <p>Độ phản xạ cao làm cho bạc trở thành vật liệu tráng gương tốt nhất. Nó cũng là một chất xúc tác quan trọng trong công nghiệp hóa chất, ví dụ như trong sản xuất ethylene oxide.</p>`,
+        biology: `<h3>Tác dụng Kháng khuẩn (Hiệu ứng Oligodynamic)</h3>
+                  <p>Các ion bạc (<strong>Ag⁺</strong>) có độc tính cao đối với nhiều loại vi khuẩn, tảo và nấm, ngay cả ở nồng độ rất thấp. Đây được gọi là hiệu ứng thiểu lực (oligodynamic effect). Các ion Ag⁺ phá vỡ thành tế bào vi khuẩn và can thiệp vào các enzyme hô hấp và quá trình nhân đôi DNA của chúng, khiến chúng bị tiêu diệt.</p>
+                  <h3>Y tế & Tiêu dùng</h3>
+                  <p>Nhờ đặc tính này, bạc được sử dụng rộng rãi trong các băng gạc y tế để chống nhiễm trùng vết thương, tráng ống nội khí quản, và trong các bộ lọc nước. Bạc keo (colloidal silver) và hạt nano bạc cũng được thêm vào hàng dệt may (như tất, quần áo thể thao) để ngăn mùi hôi do vi khuẩn.</p>
+                  <h3>Độc tính: Bệnh Argyria</h3>
+                  <p>Bạc <strong>không có vai trò sinh học thiết yếu</strong> nào đã biết ở người. Mặc dù không độc hại như chì hay thủy ngân, việc tiếp xúc hoặc ăn phải bạc với lượng lớn trong thời gian dài có thể gây ra một tình trạng gọi là <strong>Argyria</strong>. Đây là một tình trạng vĩnh viễn, trong đó các hạt bạc tích tụ trong da. Khi tiếp xúc với ánh sáng mặt trời, chúng biến đổi và khiến da có màu xanh xám vĩnh viễn.</p>`,
+        fun: [
+          "Bạc là vật liệu chính trong 'gieo mây làm mưa'. Các máy bay phun Bạc Iodide (AgI) vào mây. Cấu trúc tinh thể của AgI rất giống với băng, hoạt động như 'hạt nhân' để các giọt nước siêu lạnh bám vào và tạo thành tinh thể băng, cuối cùng rơi xuống thành mưa hoặc tuyết.",
+          "Ký hiệu 'Ag' của Bạc bắt nguồn từ tên Latin của nó là 'argentum', từ này lại xuất phát từ một gốc ngôn ngữ Proto-Ấn-Âu có nghĩa là 'trắng' hoặc 'sáng bóng'.",
+          "Bạc có 'tiếng kêu' đặc trưng khi bị uốn (tương tự Thiếc) và có âm thanh rất trong và vang khi gõ, đó là lý do tại sao nó được dùng làm chuông chất lượng cao.",
+          "Thuật ngữ 'sinh ra đã ngậm thìa bạc' (born with a silver spoon) không chỉ ám chỉ sự giàu có, mà còn có nguồn gốc thực tế: thìa bạc sẽ giúp phát hiện một số chất độc (như arsenic) và xỉn màu khi tiếp xúc với trứng (do lưu huỳnh)."
+        ],
+        videoBtn: 'Xem video',
+        videoURL: "https://www.youtube.com/watch?v=5c_jOfPl1EY",
+        footer: "Nguyễn Cao Thắng"
+      },
+      en: {
+        nav: ['Overview', 'History', 'Applications', 'Biology', 'Fun Facts'],
+        headings: ['Detailed Properties', 'History & Currency', 'Industrial Applications', 'Biology & Toxicity', 'Fun Facts'],
+        elName: '<strong>Silver</strong> — Chemical element',
+        badges: ['• Z', '• u'],
+        intro: `Silver (Ag), atomic number 47, is a precious transition metal known for its brilliant white luster. It holds the record for the highest electrical and thermal conductivity of all metals and has a major historical role in currency and photography.`,
+        overview: `<h3>Physical Properties</h3>
+                   <p>Silver is a soft (harder than gold), extremely ductile, and malleable metal (second only to gold). Its face-centered cubic (FCC) crystal structure contributes to these properties. It possesses a characteristic brilliant white metallic luster.</p>
+                   <p><strong>Conductivity Records:</strong> Silver has the <strong>highest electrical conductivity</strong> of all elements. It also has the <strong>highest thermal conductivity</strong> of all metals. Its valence electrons are highly mobile, allowing for extremely efficient transfer of energy (heat and electricity).</p>
+                   <p><strong>Optical Properties:</strong> Silver has the <strong>highest optical reflectivity</strong> in the visible spectrum (over 95%), making it the ideal material for mirrors. However, it is a poor reflector of ultraviolet (UV) light.</p>
+                   <h3>Chemical Properties</h3>
+                   <p>Silver is a precious metal, meaning it is relatively unreactive. It does not react with oxygen or water at ordinary temperatures (it doesn't "rust" like iron). However, it strongly reacts with sulfur compounds. The black tarnish often seen on old silver is not an oxide; it is <strong>Silver Sulfide (Ag₂S)</strong>, formed when silver contacts hydrogen sulfide (H₂S), a gas present in the air (often from food or pollution).</p>
+                   <p>Its most common oxidation state is +1 (as in Silver Nitrate, AgNO₃).</p>`,
+        history: `<h3>Antiquity</h3>
+                  <p>Silver is one of the seven metals of antiquity. It has been known and mined for over 5000 years. As it rarely exists in its native form, early humans developed metallurgical techniques, like <strong>cupellation</strong>, to separate silver from lead ores.</p>
+                  <h3>Currency & Alchemy</h3>
+                  <p>Due to its scarcity, beauty, and workability, Silver became the basis for monetary systems in many cultures for thousands of years. The name "pound sterling" originally meant one troy pound of sterling silver. In many languages (like French *argent*), the word for "silver" and "money" is the same. In alchemy, Silver was associated with the Moon (Luna, ☾).</p>
+                  <h3>The New World</h3>
+                  <p>The discovery of massive silver deposits in the Americas (notably the Potosí mine in Bolivia) by the Spanish in the 16th century flooded Europe with silver, funding the Spanish Empire and causing a global inflation crisis known as the "Price Revolution".</p>`,
+        applications: `<h3>Electronics & Conductors (Largest Use)</h3>
+                       <p>Due to its unsurpassed electrical conductivity, silver is a crucial material in electronics. It is used in electrical contacts, switches, relays, and in conductive inks/pastes for printing circuits (PCBs) and RFID chips.</p>
+                       <h3>Solar Energy</h3>
+                       <p>Silver is an indispensable component of photovoltaic (solar) panels. A silver paste is used to conduct the electricity generated by the silicon cells.</p>
+                       <h3>Alloys & Jewelry</h3>
+                       <p>Pure silver is too soft for practical use. <strong>Sterling Silver</strong> is the standard alloy, containing 92.5% silver and 7.5% copper (or other metals) to increase its hardness and durability.</p>
+                       <h3>Photography (Historical Use)</h3>
+                       <p>Before the digital age, photography was entirely based on <strong>silver halides</strong> (like Silver Bromide, AgBr). These crystals are extremely light-sensitive; when light strikes them, they form a "latent image" (a few atoms of metallic silver), which is then chemically amplified ("developed") into the final picture.</p>
+                       <h3>Mirrors & Catalysts</h3>
+                       <p>Its high reflectivity makes silver the best coating for mirrors. It is also a vital industrial catalyst, for example, in the production of ethylene oxide.</p>`,
+        biology: `<h3>Antimicrobial Action (Oligodynamic Effect)</h3>
+                  <p>Silver ions (<strong>Ag⁺</strong>) are highly toxic to many bacteria, algae, and fungi, even at very low concentrations. This is known as the oligodynamic effect. The Ag⁺ ions disrupt the bacterial cell wall and interfere with respiratory enzymes and DNA replication, killing the microbe.</p>
+                  <h3>Medical & Consumer</h3>
+                  <p>Because of this property, silver is widely used in medical wound dressings to prevent infection, on breathing tubes, and in water purification filters. Colloidal silver and silver nanoparticles are also added to textiles (like socks, athletic wear) to prevent odor-causing bacteria.</p>
+                  <h3>Toxicity: Argyria</h3>
+                  <p>Silver has <strong>no known essential biological role</strong> in humans. While not toxic like lead or mercury, chronic ingestion or exposure to large amounts of silver can cause a condition called <strong>Argyria</strong>. This is a permanent cosmetic condition where silver particles build up in the skin. Upon exposure to sunlight, they chemically change and turn the skin a permanent, bluish-gray color.</p>`,
+        fun: [
+          "Silver is the primary material in 'cloud seeding'. Airplanes spray Silver Iodide (AgI) into clouds. The crystal structure of AgI is very similar to ice, acting as a 'seed' for supercooled water droplets to latch onto and form ice crystals, which then fall as rain or snow.",
+          "Silver's symbol 'Ag' comes from its Latin name, 'argentum', which itself derives from a Proto-Indo-European root meaning 'white' or 'shining'.",
+          "Silver has a characteristic 'ring' when struck (like tin) and a very clear, resonant tone, which is why it's used to make high-quality bells.",
+          "The term 'born with a silver spoon' refers to wealth, but also had a practical origin: silver spoons would allegedly help detect certain poisons and would tarnish from sulfur in eggs."
+        ],
+        videoBtn: 'Watch video',
+        videoURL: "https://www.youtube.com/watch?v=5c_jOfPl1EY",
+        footer: "Nguyen Cao Thang"
+      }
+    };
+
+    let lang = 'vi';
+    const nodes = {
+      navItems: document.querySelectorAll('.nav-item'),
+      sectionHeadings: document.querySelectorAll('.content .section h2'),
+      elName: document.getElementById('elName'),
+      badgeZText: document.getElementById('badgeZText'),
+      badgeMassText: document.getElementById('badgeMassText'),
+      introText: document.getElementById('introText'),
+      overviewContent: document.getElementById('overviewContent'),
+      historyContent: document.getElementById('historyContent'),
+      applicationsContent: document.getElementById('applicationsContent'),
+      biologyContent: document.getElementById('biologyContent'),
+      funContent: document.getElementById('funContent'),
+      videoOpen: document.getElementById('videoOpen'),
+      langBtn: document.getElementById('langBtn'),
+      footerText: document.getElementById('footerText')
+    };
+
+    function renderAll(){
+      const m = data[lang];
+      nodes.navItems.forEach((n, i) => n.textContent = m.nav[i]);
+      nodes.sectionHeadings.forEach((h, i) => h.textContent = m.headings[i]);
+      nodes.elName.innerHTML = m.elName;
+      nodes.badgeZText.textContent = m.badges[0];
+      nodes.badgeMassText.textContent = m.badges[1];
+      nodes.introText.textContent = m.intro;
+      nodes.overviewContent.innerHTML = m.overview;
+      nodes.historyContent.innerHTML = m.history;
+      nodes.applicationsContent.innerHTML = m.applications;
+      nodes.biologyContent.innerHTML = m.biology;
+      nodes.funContent.innerHTML = m.fun.map(txt => `<div class="fact">${txt}</div>`).join('');
+      nodes.videoOpen.textContent = m.videoBtn;
+      nodes.videoOpen.href = m.videoURL;
+      nodes.langBtn.textContent = (lang === 'vi') ? 'VI' : 'EN';
+      nodes.footerText.textContent = m.footer;
+      updateActiveOnScroll();
+    }
+
+    nodes.langBtn.addEventListener('click', ()=>{
+      lang = (lang === 'vi') ? 'en' : 'vi';
+      document.documentElement.lang = lang;
+      renderAll();
+      document.getElementById('mainContent').setAttribute('aria-label', lang === 'vi' ? 'Nội dung tiếng Việt' : 'Content in English');
+    });
+
+    let updateActiveOnScroll;
+    (function(){ /* Smooth scroll + nav highlight */
+      const nav = document.querySelector('.nav');
+      const sectionIds = ['overview', 'history', 'applications', 'biology', 'fun'];
+      nodes.navItems.forEach(it => it.addEventListener('click', () => {
+        const el = document.getElementById(it.dataset.target);
+        if(el) window.scrollTo({ top: el.offsetTop - nav.offsetHeight - 26, behavior: 'smooth' });
+      }));
+      updateActiveOnScroll = () => {
+        const top = window.scrollY + nav.offsetHeight + 40;
+        let activeId = 'overview';
+        for (const id of sectionIds) {
+            const el = document.getElementById(id);
+            if (el && el.offsetTop <= top) {
+                activeId = id;
+            }
+        }
+        nodes.navItems.forEach(n => n.classList.toggle('active', n.dataset.target === activeId));
+      };
+      window.addEventListener('scroll', updateActiveOnScroll);
+    })();
+    
+    renderAll(); // Initial render
+  });
+  </script>
+</body>
+</html>
